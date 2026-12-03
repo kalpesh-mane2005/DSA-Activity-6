@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FREEDOX – Free the Spider | DFS &amp; Stack Visualizer</title>
+  <link rel="stylesheet" href="styles/main.css" />
+  <script defer src="js/maze.js"></script>
+  <script defer src="js/dfsSolver.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/stackView.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🕷️</div>
+        <div>
+          <h1 class="brand-title">FREEDOX</h1>
+          <p class="brand-subtitle">Free the Spider &bull; DFS &amp; Stack (LIFO) Explorer</p>
+        </div>
+      </div>
+
+      <div class="stats-bar" aria-label="Simulation Statistics">
+        <div class="stat-pill">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value" id="movesCount">0</span>
+        </div>
+        <div class="stat-pill stat-pill--popped">
+          <span class="stat-label">Popped Cells</span>
+          <span class="stat-value" id="poppedCount">0</span>
+        </div>
+        <div class="stat-pill stat-pill--stack">
+          <span class="stat-label">Stack Size</span>
+          <span class="stat-value" id="stackSizeCount">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls Toolbar -->
+    <section class="controls-bar" aria-label="Game Controls">
+      <div class="control-buttons">
+        <button id="btnStart" class="btn btn--primary" type="button">
+          <span aria-hidden="true">▶</span> Start
+        </button>
+        <button id="btnPause" class="btn btn--warning" type="button" disabled>
+          <span aria-hidden="true">⏸</span> Pause
+        </button>
+        <button id="btnResume" class="btn btn--success" type="button" disabled>
+          <span aria-hidden="true">⏯</span> Resume
+        </button>
+        <button id="btnRestart" class="btn btn--secondary" type="button">
+          <span aria-hidden="true">↺</span> Restart
+        </button>
+        <button id="btnNewMaze" class="btn btn--accent" type="button">
+          <span aria-hidden="true">🎲</span> New Maze
+        </button>
+      </div>
+
+      <div class="control-sliders">
+        <label class="control-group" for="mazeSizeSelect">
+          <span class="control-label">Grid</span>
+          <select id="mazeSizeSelect" class="select-input">
+            <option value="8">8 &times; 8</option>
+            <option value="10" selected>10 &times; 10</option>
+            <option value="12">12 &times; 12</option>
+          </select>
+        </label>
+
+        <label class="control-group" for="speedSlider">
+          <span class="control-label">Speed</span>
+          <input id="speedSlider" type="range" min="1" max="10" value="5" />
+          <span id="speedValue" class="speed-badge">5x</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <main class="main-workspace">
+      <!-- Left: Maze Visualization -->
+      <section class="card maze-panel" aria-label="Maze Visualization">
+        <div class="panel-header">
+          <h2 class="panel-title">Maze Arena</h2>
+          <div class="legend" aria-label="Maze Color Legend">
+            <span class="legend-item"><i class="dot dot--start"></i> Start (A)</span>
+            <span class="legend-item"><i class="dot dot--exit"></i> Exit (B)</span>
+            <span class="legend-item"><i class="dot dot--active"></i> In Stack</span>
+            <span class="legend-item"><i class="dot dot--popped"></i> Dead End (Popped)</span>
+            <span class="legend-item"><i class="dot dot--path"></i> Final Path</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="mazeCanvas" width="560" height="560" aria-label="Square Maze Canvas"></canvas>
+        </div>
+
+        <!-- Live Algorithm Status -->
+        <div class="status-banner" role="status" aria-live="polite">
+          <span class="status-tag" id="statusTag">READY</span>
+          <p class="status-text" id="statusMessage">
+            Spider is waiting at entrance <strong>A</strong>. Press <strong>Start</strong> to begin Depth-First Search!
+          </p>
+        </div>
+      </section>
+
+      <!-- Right: Stack Visualization Panel -->
+      <aside class="card stack-panel" aria-label="Stack Data Structure Panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Stack (LIFO)</h2>
+            <p class="panel-subtitle">Last In, First Out &mdash; Top is current cell</p>
+          </div>
+
+          <div class="op-indicators" aria-label="Stack Operation Indicators">
+            <span id="indicatorPush" class="op-badge op-badge--push">PUSH</span>
+            <span id="indicatorPop" class="op-badge op-badge--pop">POP</span>
+          </div>
+        </div>
+
+        <!-- Educational explanation for latest PUSH / POP -->
+        <div class="edu-box" id="eduExplanation">
+          <strong>How it works:</strong> Each newly visited cell is <em>PUSHed</em> onto the top of the stack. At a dead end, the spider <em>POPs</em> the top cell to backtrack.
+        </div>
+
+        <!-- Stack Items Container -->
+        <div class="stack-container">
+          <div class="stack-top-marker">▲ TOP OF STACK (Next to POP)</div>
+          <ul id="stackList" class="stack-list" aria-label="Current Stack Cells">
+            <li class="stack-empty">Stack is empty</li>
+          </ul>
+          <div class="stack-bottom-marker">▼ BOTTOM OF STACK (Entrance A)</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Final Success Modal -->
+  <div id="successModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+    <div class="modal-card">
+      <div class="modal-badge" aria-hidden="true">🕸️🎉</div>
+      <h2 id="successTitle" class="modal-title">Spider Freed!</h2>
+      <p class="modal-subtitle">
+        The spider escaped from <strong>A</strong> to <strong>B</strong> using Depth-First Search and a LIFO Stack.
+      </p>
+
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span class="modal-stat-label">Total Moves</span>
+          <span class="modal-stat-value" id="finalMoves">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Popped Cells</span>
+          <span class="modal-stat-value" id="finalPopped">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Final Path</span>
+          <span class="modal-stat-value" id="finalPathLength">0</span>
+        </div>
+      </div>
+
+      <p class="modal-takeaway">
+        <strong>Stack Takeaway:</strong> Every cell remaining in the stack at the end forms the exact winning path from <strong>A</strong> to <strong>B</strong>!
+      </p>
+
+      <div class="modal-actions">
+        <button id="btnModalReplay" class="btn btn--secondary" type="button">↺ Replay Maze</button>
+        <button id="btnModalNewMaze" class="btn btn--primary" type="button">🎲 New Maze</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
